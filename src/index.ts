@@ -1,14 +1,6 @@
-import elasticApm from 'elastic-apm-node';
+import './elastic-apm-start.js';
 import { Kafka } from 'kafkajs';
-
-elasticApm.start({
-    active: true,
-    serverUrl: 'https://apm.cnvr.in:443',
-    serviceName: 'development-kafka-service',
-    environment: 'development',
-    logLevel: 'debug',
-    transactionSampleRate: 1
-});
+import express from 'express';
 
 async function run() {
     const kafka = new Kafka({
@@ -16,7 +8,7 @@ async function run() {
         clientId: 'development-kafka-service',
         retry: {
             retries: 32
-        }
+        },
     });
     const consumer = kafka.consumer({
         groupId: 'development-kafka-service-group',
@@ -33,6 +25,24 @@ async function run() {
                 value: message.value?.toString(),
             });
         },
+    });
+    consumer.on('consumer.group_join', () => {
+        console.log('Consumer connected');
+    });
+
+    const app = express();
+    app.get('/health', (req, res) => {
+        console.log('Health route called');
+        res.send('OK');
+    });
+
+    app.get('/error', (req, res) => {
+        console.log('Error route called');
+        throw new Error('Error route called');
+    });
+
+    app.listen(3000, () => {
+        console.log('Server is running on port 3000');
     });
 }
 

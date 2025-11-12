@@ -1,24 +1,29 @@
 {
-  "name": "elastic-apm-test",
+  "name": "elastic-apm-kafka-esm-test",
   "version": "1.0.0",
   "description": "Tests for elastic-apm, node, and kafka",
   "main": "index.js",
+  "type": "commonjs",
   "scripts": {
-    "start": "docker compose up -d --build",
-    "build": "tsc & node dist/index.js"
-  },
-  "repository": {
-    "type": "git",
-    "url": "ssh://git@git.cnvrmedia.net:7999/~nattovo_publicisgroupe.net/elastic-apm-test.git"
+    "start": "docker compose up -d --build kafka && echo \"Waiting for kafka\" && docker compose run --rm waiter kafka kafka://kafka:19092 --timeout 30s --quiet && docker exec -i kafka /opt/kafka/bin/kafka-topics.sh  --create --topic test-topic --partitions 1 --replication-factor 1 --if-not-exists --bootstrap-server kafka:19092 && docker compose up -d --build service",
+    "build": "rimraf dist && tsc",
+    "serve": "node --import=./src/elastic-apm-loader.mjs dist/index.js",
+    "topic": "docker exec -i kafka /opt/kafka/bin/kafka-console-producer.sh --broker-list localhost:9092 --property \"parse.key=true\" --property \"key.separator=:\" --topic test-topic < test-message.txt"
   },
   "author": "",
   "license": "ISC",
   "dependencies": {
     "elastic-apm-node": "^4.15.0",
+    "express": "^5.1.0",
     "kafkajs": "^2.2.4"
   },
   "devDependencies": {
+    "@types/express": "^5.0.5",
     "@types/node": "^22.19.0",
+    "rimraf": "^6.1.0",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "import-in-the-middle": "^2"
   }
 }
